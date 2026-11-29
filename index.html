@@ -107,7 +107,7 @@ main{max-width:1280px}h2{font-size:30px}
 <aside>
  <div class="brand"><h1>🌸 FL Smart</h1><p style="opacity:.75;margin-bottom:12px">Phần mềm quản lý cửa hàng hoa</p><p style="font:600 15px Lora,serif;color:#fff;margin-bottom:6px">Hoa & Tráp Thanh Tâm</p><p>📞 0866150795</p><p>📍 Kiều Chính, Phú Bình, Thái Nguyên</p></div>
  <nav id="nav"></nav>
- <button class="btn g theme" onclick="toggleTheme()">Đổi giao diện sáng/tối</button>
+ <button class="btn g theme" onclick="backupForm()">💾 Sao lưu / Khôi phục</button><button class="btn g" onclick="toggleTheme()">Đổi giao diện sáng/tối</button>
 </aside>
 <main id="main"></main>
 <div id="modal"><div class="box" id="box"></div></div>
@@ -423,5 +423,27 @@ function dash(){const w=S.orders.filter(o=>o.status!=='done').sort((a,b)=>new Da
  <div class="sec o"><div class="sh"><span>🧾 ĐƠN HÀNG SẮP GIAO</span><button class="btn s g" onclick="view='orders';render()">Xem tất cả đơn →</button></div><div class="bd wrap">${w.length?`<table><tr><th>Còn lại</th><th>Giao lúc</th><th>Người đặt</th><th>Mặt hàng</th><th>Thanh toán</th><th class="r">Còn thiếu</th></tr>${w.slice(0,8).map(o=>`<tr class="click" onclick="detail('${o.id}')"><td>${dayTag(o)}</td><td>${fd(o.deliver)}</td><td><b>${esc(o.name)}</b><br><small style="color:var(--mut)">${esc(o.phone)}</small></td><td>${o.items.map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</td><td>${payTag(o)}</td><td class="r">${vnd(owe(o))}</td></tr>`).join('')}</table>`:'<p class="sub">Chưa có đơn chờ giao. Bấm “Tạo đơn mới” để bắt đầu.</p>'}</div></div>
  <div class="sec p"><div class="sh"><span>💳 ĐƠN CHỜ THANH TOÁN</span><span>${vnd(debtT)}</span></div><div class="bd wrap">${debt.length?`<table><tr><th>Mã</th><th>Người đặt</th><th>Ngày giao</th><th class="r">Tổng tiền</th><th class="r">Đã thanh toán</th><th class="r">Còn thiếu</th><th></th></tr>${debt.slice(0,6).map(o=>`<tr><td><b>${o.code}</b></td><td>${esc(o.name)}</td><td>${fd(o.deliver)}</td><td class="r">${vnd(total(o))}</td><td class="r">${vnd(paidAll(o))}</td><td class="r"><b>${vnd(owe(o))}</b></td><td><button class="btn s" onclick="detail('${o.id}','pay')">Thu tiền</button></td></tr>`).join('')}</table>`:'<p class="sub">Không còn đơn nào chờ thanh toán. 🎉</p>'}</div></div>
  <div class="sec k"><div class="sh"><span>📦 KHO HÀNG</span><button class="btn s g" onclick="view='inv';render()">Mở kho hàng →</button></div><div class="bd"><div class="kg"><div class="kc" onclick="ik='nl';view='inv';render()"><b>🌿 Nguyên liệu</b><big>${nl.length}</big><span>mặt hàng • Giá trị ${vnd(val(nl))}</span></div><div class="kc t" onclick="ik='tp';view='inv';render()"><b>💐 Thành phẩm</b><big>${tp.length}</big><span>mặt hàng • Giá trị ${vnd(val(tp))}</span></div></div><b>⚠️ Hàng sắp hết (còn từ 5 trở xuống)</b><div style="margin-top:8px">${low.length?low.map(i=>`<span class="tag t-late">${esc(i.name)}: ${i.qty} ${esc(i.unit)}</span>`).join(''):'<span class="sub">Kho hàng đang đủ.</span>'}</div></div></div>`}
+/* ===== Sao lưu / Khôi phục ===== */
+function backupForm(){const np=S.orders.reduce((s,o)=>s+(o.photos||[]).length,0);
+ open(`<h3>💾 Sao lưu & Khôi phục dữ liệu</h3><p class="sub">Sao lưu tạo một file chứa toàn bộ đơn hàng, kho, chi phí, thanh toán${np?` và ${np} ảnh mẫu`:''} trên thiết bị này. Bạn có thể lưu vào Files, gửi qua Zalo hoặc email, rồi khôi phục trên máy khác.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button class="btn" onclick="doBackup(true)">⬇ Sao lưu (kèm ảnh)</button><button class="btn g" onclick="doBackup(false)">Sao lưu không kèm ảnh (nhẹ hơn)</button></div><div id="bk-st" style="margin:10px 0"></div>
+ <h3 style="font-size:16px;margin-top:16px">Khôi phục từ file</h3><p class="sub">⚠️ Khôi phục sẽ <b>thay thế toàn bộ dữ liệu hiện có</b> trên thiết bị này bằng dữ liệu trong file. Hãy sao lưu trước nếu cần.</p>
+ <label class="btn g" style="display:inline-block;cursor:pointer">📂 Chọn file sao lưu…<input type="file" accept=".json,application/json,text/plain" hidden onchange="doRestore(this.files[0])"></label>
+ <div class="acts"><button class="btn g" onclick="closeM()">Đóng</button></div>`)}
+async function doBackup(withP){const st=$('#bk-st');st.textContent='Đang chuẩn bị file…';
+ try{const photos={};if(withP){for(const o of S.orders)for(const p of(o.photos||[])){try{const d=await pGet(p);if(d)photos[p]=d}catch(e){}}}
+  const json=JSON.stringify({app:'flsmart',v:1,at:new Date().toISOString(),S,photos}),name=`FLSmart_saoluu_${isoD(new Date())}.json`;
+  window._bk=new File([json],name,{type:'application/json'});
+  st.innerHTML=`✅ Đã chuẩn bị <b>${name}</b> (${Math.round(json.length/1024)} KB). Bấm nút dưới để lưu hoặc chia sẻ.<br><button class="btn ok" style="margin-top:8px" onclick="shareBk()">📤 Lưu / Chia sẻ file</button>`}catch(e){st.textContent='Không tạo được file sao lưu: '+(e.message||e)}}
+async function shareBk(){const f=window._bk;if(!f)return;
+ try{if(window.claude){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:f.name,data:await f.arrayBuffer()});return}}}catch(e){if(e&&e.code==='declined')return}
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sao lưu FL Smart'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+async function doRestore(f){if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(e){alert('File không đọc được. Hãy chọn đúng file sao lưu của FL Smart.');return}
+ if(!d||d.app!=='flsmart'||!d.S||!Array.isArray(d.S.orders)||!Array.isArray(d.S.inv)){alert('Đây không phải file sao lưu của FL Smart.');return}
+ if(!confirm(`Khôi phục sẽ thay thế toàn bộ dữ liệu hiện có bằng dữ liệu trong file (${d.S.orders.length} đơn, ${d.S.inv.length} mặt hàng). Tiếp tục?`))return;
+ S=d.S;S.exp=S.exp||[];S.log=S.log||[];S.inv.forEach(i=>{if(!i.kind)i.kind=i.cat==='Tráp'?'tp':'nl'});save();
+ let bad=0;for(const [k,v] of Object.entries(d.photos||{})){try{await pPut(k,v)}catch(e){bad++}}
+ closeM();render();alert('Đã khôi phục dữ liệu xong.'+(bad?` Có ${bad} ảnh không khôi phục được.`:''))}
 render();
 </script></body></html>
